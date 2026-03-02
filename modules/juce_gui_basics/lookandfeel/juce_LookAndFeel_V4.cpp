@@ -783,7 +783,8 @@ void LookAndFeel_V4::drawPopupMenuItem (Graphics& g, const Rectangle<int>& area,
                                         const bool isHighlighted, const bool isTicked,
                                         const bool hasSubMenu, const String& text,
                                         const String& shortcutKeyText,
-                                        const Drawable* icon, const Colour* const textColourToUse)
+                                        const Drawable* icon, const Colour* const textColourToUse,
+                                        const bool /*isFirstItem*/, const bool /*isLastItem*/)
 {
     if (isSeparator)
     {

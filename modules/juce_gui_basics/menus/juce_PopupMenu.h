@@ -191,6 +191,12 @@ public:
         /** True if this is the final item in the current column. */
         bool shouldBreakAfter = false;
 
+        /** True if this is the first visible item in the menu (used for styling). */
+        bool isFirstItem = false;
+
+        /** True if this is the last visible item in the menu (used for styling). */
+        bool isLastItem = false;
+
         /** Sets the isTicked flag (and returns a reference to this item to allow chaining). */
         Item& setTicked (bool shouldBeTicked = true) & noexcept;
         /** Sets the isEnabled flag (and returns a reference to this item to allow chaining). */
@@ -958,7 +964,9 @@ public:
                                         const String& text,
                                         const String& shortcutKeyText,
                                         const Drawable* icon,
-                                        const Colour* textColour);
+                                        const Colour* textColour,
+                                        bool isFirstItem = false,
+                                        bool isLastItem = false);
 
         /** Draws one of the items in a popup menu. */
         virtual void drawPopupMenuItemWithOptions (Graphics&, const Rectangle<int>& area,

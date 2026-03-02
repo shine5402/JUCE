@@ -983,7 +983,8 @@ void LookAndFeel_V2::drawPopupMenuItem (Graphics& g, const Rectangle<int>& area,
                                         const bool isHighlighted, const bool isTicked,
                                         const bool hasSubMenu, const String& text,
                                         const String& shortcutKeyText,
-                                        const Drawable* icon, const Colour* const textColourToUse)
+                                        const Drawable* icon, const Colour* const textColourToUse,
+                                        const bool /*isFirstItem*/, const bool /*isLastItem*/)
 {
     if (isSeparator)
     {
@@ -1090,7 +1091,9 @@ void LookAndFeel_V2::drawPopupMenuItemWithOptions (Graphics& g, const Rectangle<
                        item.text,
                        item.shortcutKeyDescription,
                        item.image.get(),
-                       colour);
+                       colour,
+                       item.isFirstItem,
+                       item.isLastItem);
 }
 
 void LookAndFeel_V2::drawPopupMenuSectionHeader (Graphics& g,

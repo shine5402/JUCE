@@ -403,12 +403,42 @@ struct MenuWindow final : public Component
 
         const auto initialSelectedId = options.getInitiallySelectedItemId();
 
+        // First pass: identify visible items and set first/last flags
+        int firstVisibleIndex = -1;
+        int lastVisibleIndex = -1;
+
         for (int i = 0; i < menu.items.size(); ++i)
         {
             auto& item = menu.items.getReference (i);
 
-            if (i + 1 < menu.items.size() || ! item.isSeparator)
+            if ((i + 1 < menu.items.size() || ! item.isSeparator) && ! item.isSectionHeader)
             {
+                if (firstVisibleIndex == -1)
+                    firstVisibleIndex = i;
+                lastVisibleIndex = i;
+            }
+        }
+
+        for (int i = 0; i < menu.items.size(); ++i)
+        {
+            auto& item = const_cast<PopupMenu::Item&> (menu.items.getReference (i));
+
+            if ((i + 1 < menu.items.size() || ! item.isSeparator) && ! item.isSectionHeader)
+            {
+                // Set first/last flags for styling
+                item.isFirstItem = (i == firstVisibleIndex);
+                item.isLastItem = (i == lastVisibleIndex);
+
+                auto* child = items.add (new ItemComponent (item, options, *this));
+                child->setExplicitFocusOrder (1 + i);
+
+                if (initialSelectedId != 0 && item.itemID == initialSelectedId)
+                    setCurrentlyHighlightedChild (child);
+            }
+            else if (i + 1 < menu.items.size() || ! item.isSeparator)
+            {
+                // For section headers or other non-visible items, just create the component
+                // without setting first/last flags
                 auto* child = items.add (new ItemComponent (item, options, *this));
                 child->setExplicitFocusOrder (1 + i);
 
@@ -2468,7 +2498,8 @@ void PopupMenu::LookAndFeelMethods::drawPopupMenuItem (Graphics&, const Rectangl
                                                        const String&,
                                                        const String&,
                                                        const Drawable*,
-                                                       const Colour*) {}
+                                                       const Colour*,
+                                                       bool, bool) {}
 
 void PopupMenu::LookAndFeelMethods::drawPopupMenuSectionHeader (Graphics&, const Rectangle<int>&,
                                                                 const String&) {}
