@@ -122,8 +122,8 @@ struct HeaderItemComponent final : public PopupMenu::CustomComponent
 //==============================================================================
 struct ItemComponent final : public Component
 {
-    ItemComponent (const PopupMenu::Item& i, const PopupMenu::Options& o, MenuWindow& parent)
-        : item (i), parentWindow (parent), options (o), customComp (i.customComponent)
+    ItemComponent (const PopupMenu::Item& i, const PopupMenu::Options& o, MenuWindow& parent, bool isFirst, bool isLast)
+        : item (i), isFirstItem (isFirst), isLastItem (isLast), parentWindow (parent), options (o), customComp (i.customComponent)
     {
         if (item.isSectionHeader)
         {
@@ -172,10 +172,15 @@ struct ItemComponent final : public Component
     void paint (Graphics& g) override
     {
         if (customComp == nullptr)
+        {
+            // Update the item's first/last flags before painting
+            item.isFirstItem = isFirstItem;
+            item.isLastItem = isLastItem;
             getLookAndFeel().drawPopupMenuItemWithOptions (g, getLocalBounds(),
                                                            isHighlighted,
                                                            item,
                                                            options);
+        }
     }
 
     void resized() override
@@ -298,6 +303,8 @@ private:
     }
 
     //==============================================================================
+    bool isFirstItem = false;
+    bool isLastItem = false;
     MenuWindow& parentWindow;
     const PopupMenu::Options& options;
     // NB: we use a copy of the one from the item info in case we're using our own section comp
@@ -411,7 +418,8 @@ struct MenuWindow final : public Component
         {
             auto& item = menu.items.getReference (i);
 
-            if ((i + 1 < menu.items.size() || ! item.isSeparator) && ! item.isSectionHeader)
+            // Only consider non-separator, non-section-header items for first/last
+            if (!item.isSeparator && !item.isSectionHeader)
             {
                 if (firstVisibleIndex == -1)
                     firstVisibleIndex = i;
@@ -421,25 +429,15 @@ struct MenuWindow final : public Component
 
         for (int i = 0; i < menu.items.size(); ++i)
         {
-            auto& item = const_cast<PopupMenu::Item&> (menu.items.getReference (i));
+            auto& item = menu.items.getReference (i);
 
-            if ((i + 1 < menu.items.size() || ! item.isSeparator) && ! item.isSectionHeader)
+            if (i + 1 < menu.items.size() || ! item.isSeparator)
             {
-                // Set first/last flags for styling
-                item.isFirstItem = (i == firstVisibleIndex);
-                item.isLastItem = (i == lastVisibleIndex);
+                // Determine if this is first/last visible item
+                bool isFirst = (i == firstVisibleIndex);
+                bool isLast = (i == lastVisibleIndex);
 
-                auto* child = items.add (new ItemComponent (item, options, *this));
-                child->setExplicitFocusOrder (1 + i);
-
-                if (initialSelectedId != 0 && item.itemID == initialSelectedId)
-                    setCurrentlyHighlightedChild (child);
-            }
-            else if (i + 1 < menu.items.size() || ! item.isSeparator)
-            {
-                // For section headers or other non-visible items, just create the component
-                // without setting first/last flags
-                auto* child = items.add (new ItemComponent (item, options, *this));
+                auto* child = items.add (new ItemComponent (item, options, *this, isFirst, isLast));
                 child->setExplicitFocusOrder (1 + i);
 
                 if (initialSelectedId != 0 && item.itemID == initialSelectedId)
@@ -964,12 +962,13 @@ struct MenuWindow final : public Component
             x = tendTowardsRight ? jmin (parentArea.getRight() - widthToUse - 4, target.getRight())
                                  : jmax (parentArea.getX() + 4, target.getX() - widthToUse);
 
-            if (getLookAndFeel().getPopupMenuBorderSizeWithOptions (options) == 0) // workaround for dismissing the window on mouse up when border size is 0
+            const auto borderSize = getLookAndFeel().getPopupMenuBorderSizeAsBorder (options);
+            if (borderSize.getTop() == 0 && borderSize.getBottom() == 0 && borderSize.getLeft() == 0 && borderSize.getRight() == 0) // workaround for dismissing the window on mouse up when border size is 0
                 x += tendTowardsRight ? 1 : -1;
 
-            const auto border = getLookAndFeel().getPopupMenuBorderSizeWithOptions (options);
-            y = target.getCentreY() > parentArea.getCentreY() ? jmax (parentArea.getY(), target.getBottom() - heightToUse) + border
-                                                              : target.getY() - border;
+            const auto border = getLookAndFeel().getPopupMenuBorderSizeAsBorder (options);
+            y = target.getCentreY() > parentArea.getCentreY() ? jmax (parentArea.getY(), target.getBottom() - heightToUse) + border.getBottom()
+                                                              : target.getY() - border.getTop();
         }
 
         x = jmax (parentArea.getX() + 1, jmin (parentArea.getRight()  - (widthToUse  + 6), x));
@@ -1085,7 +1084,7 @@ struct MenuWindow final : public Component
             it = columnEnd;
         }
 
-        contentHeight += getLookAndFeel().getPopupMenuBorderSizeWithOptions (options) * 2;
+        contentHeight += getLookAndFeel().getPopupMenuBorderSizeAsBorder (options).getTopAndBottom();
 
         correctColumnWidths (maxMenuW);
     }
@@ -1217,7 +1216,7 @@ struct MenuWindow final : public Component
                 {
                     const auto limit = contentHeight
                                         - windowPos.getHeight()
-                                        + getLookAndFeel().getPopupMenuBorderSizeWithOptions (options);
+                                        + getLookAndFeel().getPopupMenuBorderSizeAsBorder (options).getBottom();
                     return jmin (childYOffset, limit);
                 }
 
@@ -1238,7 +1237,8 @@ struct MenuWindow final : public Component
     int updateYPositions()
     {
         const auto separatorWidth = getLookAndFeel().getPopupMenuColumnSeparatorWidthWithOptions (options);
-        const auto initialY = getLookAndFeel().getPopupMenuBorderSizeWithOptions (options)
+        const auto border = getLookAndFeel().getPopupMenuBorderSizeAsBorder (options);
+        const auto initialY = border.getTop()
                               - (childYOffset + (getY() - windowPos.getY()));
 
         auto col = 0;

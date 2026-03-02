@@ -1047,6 +1047,15 @@ public:
 
         virtual int getPopupMenuBorderSizeWithOptions (const Options&) = 0;
 
+        /** Returns the border size for the popup menu with separate top/bottom and left/right values.
+            This allows for MD3-style menus where vertical padding differs from horizontal padding.
+        */
+        virtual BorderSize<int> getPopupMenuBorderSizeAsBorder (const Options& options)
+        {
+            const auto size = getPopupMenuBorderSizeWithOptions (options);
+            return BorderSize<int> (size, size, size, size);
+        }
+
         /** Implement this to draw some custom decoration between the columns of the popup menu.
 
             `getPopupMenuColumnSeparatorWidthWithOptions` must return a positive value in order
